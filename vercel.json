@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "web",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "data/*.json",
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/v1/rain",
+      "destination": "/api/index?route="
+    },
+    {
+      "source": "/v1/rain/:path*",
+      "destination": "/api/index?route=:path*"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "pluviometers",
+  "private": true,
+  "type": "module",
+  "description": "What the rain gauges and weather stations recorded on a past day, anywhere, and whether a forecast verified.",
+  "scripts": {
+    "stations": "python3 scripts/stations.py",
+    "airports": "python3 scripts/asos.py",
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,112 @@
+version: "1"
+kind: miner
+slug: pluviometers
+protocol: generic
+name: Pluviometers (what the rain gauges recorded, and did the forecast verify)
+description: >
+  What weather stations and rain gauges actually recorded on a past day near any place on Earth:
+  high and low temperature, rain total and a plain condition, and, when the question carries a
+  forecast ("called for 12 mm of rain", "a high of 30C", "stay dry"), whether that forecast
+  verified, with the tolerance stated. Rain is the median of the nearest official gauges in NOAA's
+  GHCN-Daily record (first-order and WMO stations first, as they keep a midnight-to-midnight day),
+  else the US airport total, else NOAA CPC's global daily rain-gauge analysis. Temperatures come
+  from the nearest GHCN-Daily station, else the nearest airport's daily summary from the Iowa
+  Environmental Mesonet. Records only: no forecast model and no language model, and a day not yet
+  over or not yet published gets no figures. Every station, distance and source is in the answer.
+base_url: https://pluviometers.namite.xyz
+
+docs:
+  repository: https://github.com/jadonamite/pluviometers
+
+auth:
+  type: none
+
+rate_limit_per_sec: 5
+cache_ttl_sec: 3600
+circuit_threshold: 8
+circuit_cooldown_seconds: 30
+
+errors:
+  message_path: answer
+
+limitations:
+  - code: PAST_DAYS_ONLY
+    message: >
+      Only days already over at the place. Rain outside the US comes from the CPC gauge analysis,
+      published about a day after the day ends; until then the answer gives temperatures only.
+  - code: STATION_RADIUS
+    message: Temperatures use stations within 30 km (airports within 60 km); gauges within 30 km.
+
+endpoints:
+  - path: /verify
+    external_path: /v1/rain/verify
+    method: GET
+    description: >
+      Recorded weather on a past day at a place, and whether a stated forecast verified.
+      Example: location=Lisbon, date=2026-12-20, query=Yesterday's forecast called for 12 mm of
+      rain in Lisbon: what did stations actually record, and did the forecast verify?
+    intents: [WEATHER_FORECAST_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: location
+            type: string
+            intents: ["*"]
+            description: A town or city, or "lat,lon". A whole question also works; the place is read from it.
+          - name: date
+            type: string
+            intents: ["*"]
+            description: A past day, for example 2026-12-20, December 20, 2026 or yesterday.
+        optional:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: The question in plain language, carrying the forecast claim to check.
+
+input_schema:
+  type: object
+  required: [location, date]
+  properties:
+    location:
+      type: string
+      maxLength: 256
+      description: A town or city, or "lat,lon", for example "Lisbon".
+    date:
+      type: string
+      description: A past day, for example 2026-12-20 or yesterday.
+
+output_schema:
+  type: object
+  required: [location, date, temp_max_c, temp_min_c, precipitation_mm, condition, answer]
+  properties:
+    location: { type: [string, "null"] }
+    date: { type: [string, "null"], description: The day checked, YYYY-MM-DD. }
+    temp_max_c: { type: [number, "null"] }
+    temp_min_c: { type: [number, "null"] }
+    precipitation_mm: { type: [number, "null"] }
+    condition: { type: [string, "null"], enum: [dry, light rain, rain, heavy rain, snow, null] }
+    answer: { type: string, description: One paragraph that answers the question. }
+    verdict: { type: [string, "null"], enum: [verified, partly_verified, not_verified, cannot_check, null] }
+    confidence: { type: number }
+    sources: { type: array, items: { type: object } }
+
+intent_mapping:
+  WEATHER_FORECAST_VERIFY_GENERAL:
+    endpoint: /verify
+    input:
+      location: { from: location, how: "The place named; the whole question also works." }
+      date: { from: date, how: "The day asked about." }
+    output:
+      location: { path: location }
+      date: { path: date }
+      temp_max_c: { path: temp_max_c }
+      temp_min_c: { path: temp_min_c }
+      precipitation_mm: { path: precipitation_mm }
+      condition: { path: condition }
+
+semantics:
+  signal_mapping:
+    label_field: condition
+    reason_field: answer
+    confidence_field: confidence
+  supported_intents: [WEATHER_FORECAST_VERIFY_GENERAL]
