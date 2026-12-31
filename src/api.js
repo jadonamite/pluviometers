@@ -17,8 +17,10 @@ const json = (status, body) => ({
 // One log line per question, so calls can be counted and traced in the host's logs.
 function logCall(u, input, out, ms, ua) {
   console.log(JSON.stringify({
-    t: new Date().toISOString(), call: "verify", location: String(input.location || input.query || "").slice(0, 120),
-    date: input.date || null, verdict: out.verdict ?? null, answered: out.temp_max_c != null || out.precipitation_mm != null,
+    t: new Date().toISOString(), call: "verify", location: String(input.location || "").slice(0, 160),
+    date: input.date || null, forecast: input.forecast ? String(input.forecast).slice(0, 300) : undefined,
+    query: input.query ? String(input.query).slice(0, 400) : undefined,
+    params: [...u.searchParams.keys()].join(","), verdict: out.verdict ?? null, answered: out.temp_max_c != null || out.precipitation_mm != null,
     ms, via: u.searchParams.get("via") || undefined, ua: String(ua || "").slice(0, 80),
   }));
 }
@@ -35,7 +37,7 @@ export async function handle(method, url, ua = "") {
       return json(200, { ok: true });
     case "/v1/rain/verify": {
       const q = u.searchParams;
-      const input = { location: q.get("location") || q.get("place") || "", date: q.get("date") || q.get("day") || "", query: q.get("query") || q.get("q") || "" };
+      const input = { location: q.get("location") || q.get("place") || "", date: q.get("date") || q.get("day") || "", query: q.get("query") || q.get("q") || q.get("question") || "", forecast: q.get("forecast") || q.get("claim") || "" };
       if (!input.location && !input.query) {
         return json(200, { location: null, date: null, temp_max_c: null, temp_min_c: null, precipitation_mm: null, condition: null, answer: "Pass location (a city, region or lat,lon) and date (a past day)." });
       }

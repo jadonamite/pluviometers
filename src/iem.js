@@ -23,6 +23,14 @@ export async function nearestAirports(lat, lon, maxKm = 60, n = 2) {
     .slice(0, n);
 }
 
+// An airport by its ICAO or FAA code, for questions that name one.
+export async function airportByCode(code) {
+  if (!STATIONS) STATIONS = JSON.parse(await readFile(path.join(process.cwd(), "data", "asos.json"), "utf8"));
+  const c = String(code).toUpperCase();
+  const s = STATIONS.find((x) => x[0] === c) || (c.length === 4 && c[0] === "K" ? STATIONS.find((x) => x[0] === c.slice(1)) : null);
+  return s ? { id: s[0], network: s[1], lat: s[2], lon: s[3], name: s[4] } : null;
+}
+
 async function stationDay(s, date) {
   const [y, m] = date.split("-");
   const url = `https://mesonet.agron.iastate.edu/api/1/daily.json?station=${s.id}&network=${s.network}&year=${y}&month=${Number(m)}`;

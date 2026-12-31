@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Pluviometers: what the rain gauges recorded, anywhere</title>
-  <meta name="description" content="The high, the low and the rain measured at any place on a past day, from NOAA GHCN-Daily stations, airport reports and the CPC global gauge analysis. Check whether a forecast came true. Free API and Telegraph Miner." />
+  <title>Pluviometers: what the weather did, on any past day</title>
+  <meta name="description" content="The high, the low and the rain at any place on a past day, from the ERA5 weather archive, weather stations and rain gauges. Check whether a forecast came true. Free API and Telegraph Miner." />
   <link rel="canonical" href="https://pluviometers.namite.xyz/" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-icon.png" />
   <meta name="theme-color" content="#141414" />
   <meta property="og:title" content="Pluviometers" />
-  <meta property="og:description" content="What the rain gauges recorded on a past day, anywhere, and whether the forecast came true." />
+  <meta property="og:description" content="What the weather did on a past day, anywhere, and whether the forecast came true." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://pluviometers.namite.xyz/" />
   <meta property="og:image" content="https://pluviometers.namite.xyz/og.png" />
@@ -55,8 +55,8 @@
   <section class="hero">
     <div>
       <p class="eyebrow">Telegraph Miner · WEATHER_FORECAST_VERIFY_GENERAL</p>
-      <h1>What the rain gauges recorded, anywhere.</h1>
-      <p class="lede">Pick a place and a past day. Pluviometers reads the weather stations and rain gauges near it and gives you the high, the low and the rain that fell. Paste the forecast too and it tells you whether the forecast came true.</p>
+      <h1>What the weather did, anywhere.</h1>
+      <p class="lede">Pick a place and a past day. Pluviometers gives you the high, the low and the rain that fell, with the source named. Paste the forecast too and it tells you whether the forecast came true.</p>
     </div>
     <svg class="art" viewBox="0 0 480 300" role="img" aria-label="Rain falling into a measuring gauge that is a third full, with a scale marked in millimetres.">
       <g fill="#cfeaf6">
@@ -150,12 +150,12 @@
     <h2 id="how-h">How it works</h2>
     <div class="cols">
       <div class="card">
-        <h3>The stations</h3>
-        <p>46,130 NOAA GHCN-Daily stations that reported since 2024 are bundled with the API. The nearest within 30 km gives the high and low. With none close, the nearest airport report within 60 km, from the Iowa Environmental Mesonet, stands in.</p>
+        <h3>A named place</h3>
+        <p>The figures come from the Open-Meteo ERA5 archive, a reconstruction of past weather built from observations. Nearby stations and gauges are read too, and fill anything the archive lacks.</p>
       </div>
       <div class="card">
-        <h3>The rain</h3>
-        <p>Rain is the median of up to five gauges within 30 km, with first-order and WMO stations first because they keep a midnight-to-midnight day. Where there are none, it falls back to NOAA's CPC global gauge analysis for the half-degree cell, read straight from the file.</p>
+        <h3>A named station</h3>
+        <p>46,130 NOAA GHCN-Daily stations and 6,061 airports are bundled with the API. Name a station id or airport code and that station is read directly.</p>
       </div>
       <div class="card">
         <h3>The verdict</h3>
@@ -166,8 +166,8 @@
 
   <section class="region" id="api" aria-labelledby="api-h">
     <h2 id="api-h">API</h2>
-    <p class="quiet">Free, no key. One GET request. Put a forecast or a whole question in <code>query</code> and the numbers in it are checked.</p>
-    <pre class="code">curl "https://pluviometers.namite.xyz/v1/rain/verify?location=Lisbon&amp;date=2026-12-20&amp;query=12%20mm%20of%20rain"</pre>
+    <p class="quiet">Free, no key. One GET request. Put the forecast in <code>forecast</code>, or a whole question in <code>query</code>, and the numbers in it are checked.</p>
+    <pre class="code">curl "https://pluviometers.namite.xyz/v1/rain/verify?location=Lisbon&amp;date=2026-12-20&amp;forecast=12%20mm%20of%20rain"</pre>
     <table>
       <thead><tr><th>Field</th><th>What it holds</th></tr></thead>
       <tbody>
@@ -178,7 +178,7 @@
         <tr><td>precipitation_mm</td><td>Rain that fell that day</td></tr>
         <tr><td>condition</td><td>dry, light rain, rain, heavy rain or snow</td></tr>
         <tr><td>verdict</td><td>verified, partly_verified, not_verified or cannot_check, when a forecast was given</td></tr>
-        <tr><td>answer</td><td>One paragraph naming the stations and their readings</td></tr>
+        <tr><td>answer</td><td>One paragraph with the figures and their source</td></tr>
       </tbody>
     </table>
     <p class="quiet" style="margin-top:16px">Pluviometers is registered on Telegraph for the <code>WEATHER_FORECAST_VERIFY_GENERAL</code> Intent. The <a href="/miner.yaml">Miner YAML</a> describes every field. Records are published about a day late, so today and yesterday can come back incomplete.</p>
@@ -215,7 +215,7 @@ async function run() {
   $("out").hidden = true; $("loading").hidden = false;
   $("status").textContent = "Reading the stations and gauges. This takes a few seconds.";
   const q = new URLSearchParams({ location: loc, date, via: "web" });
-  if (claim) q.set("query", claim);
+  if (claim) q.set("forecast", claim);
   try {
     const r = await fetch(`/v1/rain/verify?${q}`);
     show(await r.json());

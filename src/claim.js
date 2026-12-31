@@ -15,6 +15,13 @@ export function readClaim(text) {
   } else if (/\b(rain|showers|drizzle|precipitation|wet|thunderstorms?)\b/i.test(t) && /forecast|predict|call|expect|said|claim/i.test(t)) {
     claim.rain = true;
   }
+  const sn = t.match(/(\d+(?:\.\d+)?)\s*(mm|millimet(?:er|re)s?|cm|centimet(?:er|re)s?|in(?:ch(?:es)?)?|")\s*(?:of\s+)?(?:new\s+)?snow/i);
+  if (sn) {
+    let v = Number(sn[1]);
+    if (/^c/i.test(sn[2])) v *= 10;
+    if (/^in|"/i.test(sn[2])) v *= 25.4;
+    claim.snow_mm = +v.toFixed(0);
+  }
   m = t.match(/\b(?:high|max(?:imum)?|top|peak)\s*(?:temperature\s*)?(?:of|at|near|around|to)?\s*(-?\d+(?:\.\d+)?)\s*°?\s*([CF])?\b/i);
   if (m) claim.temp_max_c = +toC(Number(m[1]), m[2]).toFixed(1);
   m = t.match(/\b(?:low|min(?:imum)?|overnight low)\s*(?:temperature\s*)?(?:of|at|near|around|to)?\s*(-?\d+(?:\.\d+)?)\s*°?\s*([CF])?\b/i);
@@ -37,6 +44,10 @@ export function judge(claim, obs) {
   if (claim.rain != null && obs.precipitation_mm != null) {
     const wet = obs.precipitation_mm >= 0.2;
     checks.push({ what: claim.rain ? "rain" : "dry day", forecast: claim.rain ? "rain" : "no rain", observed: `${obs.precipitation_mm} mm`, verified: wet === claim.rain });
+  }
+  if (claim.snow_mm != null && obs.snow_mm != null) {
+    const tol = Math.max(10, claim.snow_mm * 0.25);
+    checks.push({ what: "snowfall", forecast: claim.snow_mm, observed: obs.snow_mm, tolerance: +tol.toFixed(0), verified: Math.abs(obs.snow_mm - claim.snow_mm) <= tol });
   }
   for (const k of ["temp_max_c", "temp_min_c"]) {
     if (claim[k] != null && obs[k] != null) {

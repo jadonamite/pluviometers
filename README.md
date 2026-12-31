@@ -1,6 +1,6 @@
 # Pluviometers
 
-What the weather stations and rain gauges recorded at any place on a past day: the high, the low
+The recorded weather at any place on a past day: the high, the low
 and the rain that fell. Pass a forecast too and each number in it is checked against the record.
 
 Live at https://pluviometers.namite.xyz. It is also a Telegraph Miner for the
@@ -8,13 +8,17 @@ Live at https://pluviometers.namite.xyz. It is also a Telegraph Miner for the
 
 ## How it works
 
-- **Temperatures.** The nearest NOAA GHCN-Daily station within 30 km. With none that close, the
-  nearest airport within 60 km, from the Iowa Environmental Mesonet daily summaries of METAR reports.
-- **Rain.** The median of up to five GHCN-Daily gauges within 30 km. First-order and WMO stations
-  come first, because they keep a midnight-to-midnight day; cooperative and volunteer gauges are
-  read in the morning. Then the US airport total, then NOAA's CPC global gauge analysis for the
-  half-degree cell, read from the daily file with a 4-byte range request.
-- **Verdict.** Rain verifies within 2 mm or 25 percent, whichever is larger, and temperatures
+- **Place.** A city, region or `lat,lon`. A GHCN-Daily station id (`USW00014913`), an airport code
+  in brackets (`(KDLH)`) or coordinates in brackets (`(36.21N, 58.80E)`) pin the exact station or point.
+- **Named place.** The Open-Meteo ERA5 archive, a reconstruction of past weather from
+  observations. Stations and gauges are read too and fill anything it lacks.
+- **Named station or airport.** The GHCN-Daily station or airport in the question is read first,
+  with ERA5 as the fallback.
+- **Gauges.** The median of up to five GHCN-Daily gauges within 30 km, then the US airport total,
+  then NOAA's CPC global gauge analysis for the half-degree cell, read from the daily file with a
+  4-byte range request.
+- **Verdict.** Pass the forecast in `forecast` (or a whole question in `query`). Rain verifies within
+  2 mm or 25 percent, whichever is larger, snowfall within 10 mm or 25 percent, and temperatures
   within 2 C. All within is `verified`, some is `partly_verified`, none is `not_verified`.
 
 Records are published about a day late, so today and yesterday can come back incomplete.
@@ -23,7 +27,7 @@ Records are published about a day late, so today and yesterday can come back inc
 
 ```
 GET /v1/rain/verify?location=Lisbon&date=2026-12-20
-GET /v1/rain/verify?location=Lisbon&date=2026-12-20&query=12 mm of rain and a high of 15 C
+GET /v1/rain/verify?location=Lisbon&date=2026-12-20&forecast=12 mm of rain and a high of 15 C
 GET /v1/rain/health
 ```
 
@@ -58,6 +62,7 @@ src/verify.js     sources, rain choice, condition and answer
 src/ghcnd.js      GHCN-Daily via the NCEI access API
 src/iem.js        airport daily summaries
 src/cpc.js        CPC global gauge analysis
+src/archive.js    Open-Meteo ERA5 archive, for fields no station recorded
 src/claim.js      reads the forecast numbers and judges them
 src/dates.js      date parsing
 src/geo.js        distance and time-zone offset

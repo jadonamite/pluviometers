@@ -19,6 +19,8 @@ test("reads forecast claims", () => {
   assert.deepEqual(readClaim("forecast said a high of 90F"), { temp_max_c: 32.2 });
   assert.deepEqual(readClaim("it was forecast to stay dry"), { rain: false });
   assert.equal(readClaim("what was the weather"), null);
+  assert.deepEqual(readClaim("forecast called for 2 inches of snow"), { snow_mm: 51 });
+  assert.equal(readClaim("Neyshabur, Iran (36.21N, 58.80E)"), null);
 });
 
 test("judges claims with stated tolerances", () => {

@@ -2,17 +2,15 @@ version: "1"
 kind: miner
 slug: pluviometers
 protocol: generic
-name: Pluviometers (what the rain gauges recorded, and did the forecast verify)
+name: Pluviometers (recorded weather on a past day, and did the forecast verify)
 description: >
-  What weather stations and rain gauges actually recorded on a past day near any place on Earth:
-  high and low temperature, rain total and a plain condition, and, when the question carries a
-  forecast ("called for 12 mm of rain", "a high of 30C", "stay dry"), whether that forecast
-  verified, with the tolerance stated. Rain is the median of the nearest official gauges in NOAA's
-  GHCN-Daily record (first-order and WMO stations first, as they keep a midnight-to-midnight day),
-  else the US airport total, else NOAA CPC's global daily rain-gauge analysis. Temperatures come
-  from the nearest GHCN-Daily station, else the nearest airport's daily summary from the Iowa
-  Environmental Mesonet. Records only: no forecast model and no language model, and a day not yet
-  over or not yet published gets no figures. Every station, distance and source is in the answer.
+  Recorded weather on a past day at any place on Earth: high and low temperature, precipitation and
+  a plain condition, and, when the question carries a forecast ("called for 12 mm of rain", "a high
+  of 30C", "stay dry"), whether that forecast verified, with the tolerance stated. A named place is
+  answered from the Open-Meteo ERA5 archive, a reconstruction of past weather from observations. A
+  station id or airport code in the question is read from that station (NOAA GHCN-Daily or airport
+  daily summaries). Stations and rain gauges fill anything the archive lacks. No forecast model and
+  no language model, and a day not yet over gets no figures. The source is named in the answer.
 base_url: https://pluviometers.namite.xyz
 
 docs:
@@ -32,10 +30,10 @@ errors:
 limitations:
   - code: PAST_DAYS_ONLY
     message: >
-      Only days already over at the place. Rain outside the US comes from the CPC gauge analysis,
-      published about a day after the day ends; until then the answer gives temperatures only.
-  - code: STATION_RADIUS
-    message: Temperatures use stations within 30 km (airports within 60 km); gauges within 30 km.
+      Only days already over at the place. The archive runs a few days behind; for very recent days
+      the figures come from stations and gauges and may be incomplete.
+  - code: GRID_VALUES
+    message: For a named place the figures are for the ERA5 grid cell, not one thermometer or gauge.
 
 endpoints:
   - path: /verify
@@ -43,8 +41,9 @@ endpoints:
     method: GET
     description: >
       Recorded weather on a past day at a place, and whether a stated forecast verified.
-      Example: location=Lisbon, date=2026-12-20, query=Yesterday's forecast called for 12 mm of
-      rain in Lisbon: what did stations actually record, and did the forecast verify?
+      Example: location=Lisbon, date=2026-12-20, forecast=12 mm of rain and a high of 15 C,
+      query=Yesterday's forecast called for 12 mm of rain in Lisbon: what did stations actually
+      record, and did the forecast verify?
     intents: [WEATHER_FORECAST_VERIFY_GENERAL]
     params:
       query:
@@ -52,16 +51,25 @@ endpoints:
           - name: location
             type: string
             intents: ["*"]
-            description: A town or city, or "lat,lon". A whole question also works; the place is read from it.
+            description: >
+              The place or weather station exactly as the question names it, for example "Lisbon",
+              "DULUTH (KDLH, GHCN USW00014913)" or "Neyshabur, Iran (36.21N, 58.80E)". Station ids,
+              airport codes and coordinates in it are used.
           - name: date
             type: string
             intents: ["*"]
             description: A past day, for example 2026-12-20, December 20, 2026 or yesterday.
         optional:
+          - name: forecast
+            type: string
+            intents: ["*"]
+            description: >
+              The forecast being checked, copied from the question with its numbers and units,
+              for example "12 mm of rain", "a high of 31 C and dry" or "2 inches of snow".
           - name: query
             type: string
             intents: ["*"]
-            description: The question in plain language, carrying the forecast claim to check.
+            description: The whole question, word for word.
 
 input_schema:
   type: object
@@ -74,6 +82,14 @@ input_schema:
     date:
       type: string
       description: A past day, for example 2026-12-20 or yesterday.
+    forecast:
+      type: string
+      maxLength: 512
+      description: The forecast claim to check, for example "12 mm of rain and a high of 15 C".
+    query:
+      type: string
+      maxLength: 1024
+      description: The whole question, word for word.
 
 output_schema:
   type: object
@@ -95,7 +111,9 @@ intent_mapping:
     endpoint: /verify
     input:
       location: { from: location, how: "The place named; the whole question also works." }
-      date: { from: date, how: "The day asked about." }
+      date: { from: date, how: "The day asked about, as YYYY-MM-DD." }
+      forecast: { from: forecast, how: "The forecast claim to check, with its numbers and units." }
+      query: { from: query, how: "The whole question, word for word." }
     output:
       location: { path: location }
       date: { path: date }
